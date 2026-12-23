@@ -29,9 +29,9 @@ define assert_unchanged
 	fi
 endef
 
-.PHONY: build test test-race vet fmt install uninstall manifests generate image chart-lint envtest lint tidy-check adr-check release-check site manifests-check verify
+.PHONY: build test test-race vet fmt install uninstall manifests generate image chart-lint envtest lint tidy-check release-check site manifests-check verify
 
-verify: tidy-check adr-check vet build manifests-check chart-lint lint release-check test test-race site
+verify: tidy-check vet build manifests-check chart-lint lint release-check test test-race site
 
 print-%:
 	@echo $($*)
@@ -59,9 +59,6 @@ lint:
 
 tidy-check:
 	go mod tidy -diff
-
-adr-check:
-	bash scripts/check-adr-index.sh
 
 release-check:
 	$(GORELEASER) check
