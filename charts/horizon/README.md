@@ -204,8 +204,14 @@ These defaults satisfy the Pod Security `restricted` profile and the Kyverno pol
 
 ## Uninstalling
 
+Delete every lease and then every `ProviderConfig` while the controller is still running:
+
 ```
+kubectl delete capacityleases --all
+kubectl delete providerconfigs --all
 helm uninstall horizon --namespace horizon-system
 ```
+
+The controller holds a finalizer on both kinds, and nothing releases it after the uninstall. A `ProviderConfig` deleted later stays in the cluster until its `horizon.dev/provider-config` finalizer is removed by hand.
 
 The custom resource definitions and any leases still held survive the uninstall. Removing them is a deliberate second step, and it should follow the deletion of every lease, so that the controller tears down the provider instances before it loses the resources that describe them.

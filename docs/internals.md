@@ -24,7 +24,7 @@ The cluster horizon operates over lives in the companion [bedrock](https://githu
 
 Teardown is layered, so no single failure leaves a machine running and billing. On the cluster side, a finalizer blocks lease deletion until the provider confirms the instance gone, ownership and deadline labels are written at creation so nothing horizon makes goes unaccounted for, an orphan collector and a matching reconciler sweep on a timer for anything no live lease or Node claims, and launch and registration deadlines release a stuck instance rather than wait on it forever. On the machine itself, `horizon watchdog` is a dead man's switch on a monotonic backstop and a renewable wall-clock deadline pulled from the cluster, so the guarantee survives the operator, the cluster, and the network all being gone at once.
 
-See [ADR 0017](adr/0017-capacity-lease-controller-over-cli-saga.md) for the crash-safety layers and their exact parameters, [ADR 0018](adr/0018-provider-seam-around-instance-lifecycle.md) for the provider seam and the label set, and [ADR 0021](adr/0021-node-side-dead-mans-switch-on-two-clocks.md) for the watchdog's two clocks. [docs/usage.md](usage.md#how-teardown-is-enforced) carries the full mechanism, including `teardownGrace`.
+[docs/usage.md](usage.md#how-teardown-is-enforced) carries the full mechanism, including the timings, the provider labels and `teardownGrace`. The reasons are in [ADR 0017](adr/0017-capacity-lease-controller-over-cli-saga.md) for the layers, [ADR 0018](adr/0018-provider-seam-around-instance-lifecycle.md) for the provider interface and [ADR 0021](adr/0021-node-side-dead-mans-switch-on-two-clocks.md) for the watchdog's two clocks.
 
 ## Capacity model
 

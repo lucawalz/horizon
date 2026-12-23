@@ -20,7 +20,7 @@ kubectl create secret generic horizon-hetzner \
   --from-literal=token=<hetzner-api-token>
 ```
 
-**3. Create a second Hetzner credential Secret for the node.** Hetzner Cloud API tokens are read-write per project rather than scoped to individual permissions, so the narrowing this token gets is organisational: mint a second token rather than reusing the one from step 2, so the node credential can be revoked on its own, without touching the operator's:
+**3. Create a second Hetzner credential Secret for the node.** Create the token with Read & Write permission, as for the one in step 2. A token with only Read permission passes the watchdog's startup check, which reads the server and deletes nothing, so the watchdog reports itself armed and then fails at the deadline. Hetzner Cloud API tokens cover a whole project and cannot be limited to single resources. Mint a second token rather than reusing the one from step 2, so the node credential can be revoked on its own, without touching the operator's:
 
 ```
 kubectl create secret generic horizon-hetzner-node \
@@ -149,11 +149,34 @@ A finalizer blocks lease deletion until the provider confirms the instance gone,
 
 `teardownGrace` is one deadline anchored at the instant teardown falls due, by expiry or by early deletion, and the workload restore wait and every instance's drain share it. It is not a fresh allowance per instance. Once it is spent, release proceeds without further grace, beyond at most one eviction retry already in flight.
 
-See [ADR 0017](adr/0017-capacity-lease-controller-over-cli-saga.md) for the crash-safety layers and their exact parameters, and [ADR 0018](adr/0018-provider-seam-around-instance-lifecycle.md) for the provider seam and the label set.
+The timings are fixed in the controller:
+
+| Event | Time |
+| --- | --- |
+| Orphan sweep of every configured provider | every minute |
+| Deletion of an instance whose lease is gone | five minutes after the deadline on its label, or at the next sweep if that label is missing or unreadable |
+| Release of an instance that does not launch | after five minutes |
+| Release of an instance whose node is not registered and ready | after fifteen minutes |
+
+Every instance is created with the same set of provider labels:
+
+| Label | Value |
+| --- | --- |
+| `horizon.dev/managed-by` | `horizon` |
+| `horizon.dev/pool` | `reserved` |
+| `horizon.dev/lease` | Name of the lease |
+| `horizon.dev/lease-uid` | UID of the lease |
+| `horizon.dev/expires-at` | Deadline at creation, in Unix seconds. It is not updated when the lease is extended. |
+
+Do not put the `horizon.dev/pool=reserved` label on a node that horizon did not create. Any node with that label is deleted from the cluster once it is not ready, no live lease owns it and no configured provider has an instance of that name.
+
+[ADR 0017](adr/0017-capacity-lease-controller-over-cli-saga.md) records why teardown is built in layers, and [ADR 0018](adr/0018-provider-seam-around-instance-lifecycle.md) why the provider interface works on single instances.
 
 ## The watchdog clock
 
 Every leased node runs a dead man switch of its own, configured by `spec.watchdog` on the `ProviderConfig` and written into `horizon-watchdog.service` when the node boots. It is the second of the two clocks that end a lease, and it runs whether or not the control plane is reachable. [ADR 0021](adr/0021-node-side-dead-mans-switch-on-two-clocks.md) records why there are two.
+
+Never run `horizon watchdog` on a machine that is not ephemeral, because its purpose is to delete the server it runs on. The provider client refuses to delete a server without the `horizon.dev/managed-by=horizon` label, so on any other server the watchdog fails at the deadline instead of deleting it.
 
 `renewInterval` is how often the node renews its own lease against the apiserver. `slack` is how long a missed renewal is tolerated: once the slack past the last renewal is spent, the node powers itself off. `maxLifetime` is the backstop, the longest a machine may run from the moment it was created, and no extension moves a deadline past it. The three cross-validate against each other, so a configuration whose slack is shorter than its renew interval is refused by the schema rather than accepted and ignored.
 

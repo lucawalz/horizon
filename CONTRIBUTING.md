@@ -145,6 +145,14 @@ Releases are cut by [release-please](https://github.com/googleapis/release-pleas
 
 Every merge to `main` keeps one release PR up to date. It carries the changelog and the new `version` and `appVersion` in `charts/horizon/Chart.yaml`. Merging it creates the tag, GoReleaser attaches the archives and checksums, the archives are attested, and the published release triggers `.github/workflows/publish.yml`, which pushes the image and the chart. Tags are never pushed and the chart version is never edited by hand. [ADR 0038](docs/adr/0038-version-releases-from-conventional-commits-with-release-please.md) records why.
 
+The GitHub release is public before the image and the chart exist. If the publish run fails, the release stays without them until `publish.yml` is run again on the tag, here for version 0.13.1:
+
+```bash
+gh workflow run publish.yml --ref v0.13.1
+```
+
+If the release workflow fails before it publishes the release, a draft release can remain and has to be cleaned up by hand.
+
 ## Architectural decisions
 
 Significant design choices are documented as ADRs in [`docs/adr/`](docs/adr/). Add or update an ADR when a PR introduces or changes an architectural decision.
