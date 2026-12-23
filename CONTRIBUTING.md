@@ -50,13 +50,13 @@ docs/adr/           architecture decision records
 
 ## Testing
 
-`make verify` runs every gate CI runs except the image build, in ascending cost, and is the command to run before opening a PR:
+`make verify` runs the CI gates that have a Makefile target, except the image build, in ascending cost, and is the command to run before opening a PR:
 
 ```bash
 make verify
 ```
 
-The Makefile is the single definition of that gate set and the CI jobs call the targets, so nothing is enforced in CI that cannot be run locally. [ADR 0030](docs/adr/0030-define-the-verification-gates-once-in-the-makefile.md) records why. Individual gates run on their own while iterating:
+The Makefile is the single definition of that gate set and the CI jobs call the targets. zizmor, CodeQL and the PR title check run only in CI, through shared workflows. Individual gates run on their own while iterating:
 
 ```bash
 # Unit and integration tests, and the same suite under the race detector
@@ -101,7 +101,7 @@ That check is a byte comparison against a bundler, and it only holds while its i
 
 `npm run dev` serves the interface with hot reload and proxies `/api` to a `horizon dashboard` already running on its default port. The dev server binds `127.0.0.1`, and `make site` fails if that binding leaves `vite.config.ts`, if the file gains a `host` binding pointing anywhere else, or if an npm script passes `--host`, because the dashboard behind the proxy is unauthenticated. `npm test` runs the frontend unit tests and `npm run lint` runs oxlint.
 
-Reads work through the dev server and mutations do not. Creating and releasing a lease is refused there with a `403`, because the browser origin is the vite port and the dashboard's is its own, so the cross-origin guard can never see a matching pair; no option is added to admit the extra origin. Layout and reading work belong on the dev server, and every mutation is exercised against a built binary serving the interface from its own origin. [ADR 0027](docs/adr/0027-mutating-web-interface-behind-a-typed-writer-and-a-cross-origin-guard.md) records the reasoning.
+Reads work through the dev server and mutations do not. Creating and releasing a lease is refused there with a `403`, because the browser origin is the vite port and the dashboard's is its own, so the cross-origin guard can never see a matching pair; no option is added to admit the extra origin. Layout and reading work belong on the dev server, and every mutation is exercised against a built binary serving the interface from its own origin.
 
 ## Branch naming
 
@@ -143,7 +143,7 @@ chore(deps): bump k8s client-go to v0.36
 
 Releases are cut by [release-please](https://github.com/googleapis/release-please). Pull requests are squash-merged with the PR title as the commit subject, so the Conventional Commit PR titles merged since the last release decide the next version: `fix` and `perf` give a patch release, `feat` a minor one, and while horizon is below 1.0.0 a breaking change marked with `!` also gives a minor one. Types left out of the changelog, such as `chore`, `docs` and `ci`, open no release on their own.
 
-Every merge to `main` keeps one release PR up to date. It carries the changelog and the new `version` and `appVersion` in `charts/horizon/Chart.yaml`. Merging it creates the tag, GoReleaser attaches the archives and checksums, the archives are attested, and the published release triggers `.github/workflows/publish.yml`, which pushes the image and the chart. Tags are never pushed and the chart version is never edited by hand. [ADR 0038](docs/adr/0038-version-releases-from-conventional-commits-with-release-please.md) records why.
+Every merge to `main` keeps one release PR up to date. It carries the changelog and the new `version` and `appVersion` in `charts/horizon/Chart.yaml`. Merging it creates the tag, GoReleaser attaches the archives and checksums, the archives are attested, and the published release triggers `.github/workflows/publish.yml`, which pushes the image and the chart. Tags are never pushed and the chart version is never edited by hand.
 
 The GitHub release is public before the image and the chart exist. If the publish run fails, the release stays without them until `publish.yml` is run again on the tag, here for version 0.13.1:
 
@@ -155,7 +155,7 @@ If the release workflow fails before it publishes the release, a draft release c
 
 ## Architectural decisions
 
-Significant design choices are documented as ADRs in [`docs/adr/`](docs/adr/). Add or update an ADR when a PR introduces or changes an architectural decision.
+Architectural decisions are recorded in [`docs/adr/`](docs/adr/). The [shared contributing guide](https://github.com/lucawalz/.github/blob/main/CONTRIBUTING.md#documentation) says when a decision needs a record and what it contains. Records are not updated: a changed decision gets a new record, and the old file is deleted.
 
 ## Pull requests
 

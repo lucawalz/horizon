@@ -102,7 +102,7 @@ kubectl delete capacitylease batch-run
 horizon dashboard
 ```
 
-That credential is the whole of its authentication, so the listener binds `127.0.0.1` and nothing else; only the port is a flag. The interface lists leases with a countdown that ticks in the browser rather than on the network, and opens each lease onto its reservation, timeline, conditions, instances and migrated workloads. It creates a lease from a form, extends or releases one, and creates, replaces and deletes a `ProviderConfig` from forms that reference Secrets and create none. What it shows and how mutation is guarded is in [docs/usage.md](usage.md#web-interface); the reasoning is in [ADR 0025](adr/0025-replace-server-rendered-interface-with-embedded-spa.md), [ADR 0027](adr/0027-mutating-web-interface-behind-a-typed-writer-and-a-cross-origin-guard.md), [ADR 0033](adr/0033-create-a-provider-config-from-the-interface.md) and [ADR 0036](adr/0036-edit-and-delete-a-provider-config-behind-a-controller-finalizer.md).
+That credential is the whole of its authentication, so the listener binds `127.0.0.1` and nothing else; only the port is a flag. The interface lists leases with a countdown that ticks in the browser rather than on the network, and opens each lease onto its reservation, timeline, conditions, instances and migrated workloads. It creates a lease from a form, extends or releases one, and creates, replaces and deletes a `ProviderConfig` from forms that reference Secrets and create none. What it shows and how mutation is guarded is in [docs/usage.md](usage.md#web-interface); the reasoning is in [ADR 0025](adr/0025-replace-server-rendered-interface-with-embedded-spa.md), [ADR 0028](adr/0028-serve-the-interface-in-cluster-behind-a-verified-token-and-impersonation.md) and [ADR 0036](adr/0036-edit-and-delete-a-provider-config-behind-a-controller-finalizer.md).
 
 `horizon serve` serves the same interface on a routable address, for a team rather than for one operator at one terminal:
 
@@ -115,7 +115,7 @@ Every request has to carry a signed JWT, verified against the key set discovered
 
 ## Releases
 
-release-please derives each version from the Conventional Commit PR titles merged since the last release and writes it into `charts/horizon/Chart.yaml` in its release PR. Merging that PR tags the release, GoReleaser attaches the archives to a draft release, the archives are attested, and the release is published. Publishing triggers the build of the linux amd64 and arm64 image and the chart push, so the image and the chart follow the release by the length of that run. See [ADR 0038](adr/0038-version-releases-from-conventional-commits-with-release-please.md) for the full contract.
+release-please derives each version from the Conventional Commit PR titles merged since the last release and writes it into `charts/horizon/Chart.yaml` in its release PR. Merging that PR tags the release, GoReleaser attaches the archives to a draft release, the archives are attested, and the release is published. Publishing triggers the build of the linux amd64 and arm64 image and the chart push, so the image and the chart follow the release by the length of that run. [CONTRIBUTING.md](../CONTRIBUTING.md#releases) covers the version rules and what to do after a failed publish.
 
 The image is distroless and runs as uid 65532. The archive binaries and the image binary are built with `-trimpath` and the same linker flags.
 
@@ -151,7 +151,7 @@ Contributions are welcome. Opening an issue before a large change saves work on 
 
 Built and maintained by Luca Walz.
 
-horizon rests on work it did not write. controller-runtime and client-go carry the reconcile loop and every call to the apiserver, and the kubectl drain libraries carry the eviction. cobra carries the command line, the Hetzner Cloud SDK carries the provider, and controller-gen generates the custom resource definitions from the Go types. The web interface is React and TypeScript, built by Vite and styled with Tailwind. Releases are cut by GoReleaser and packaged with Helm, and the decision records follow Michael Nygard's format, described in the [contributing guide](https://github.com/lucawalz/.github/blob/main/CONTRIBUTING.md#documentation).
+horizon rests on work it did not write. controller-runtime and client-go carry the reconcile loop and every call to the apiserver, and the kubectl drain libraries carry the eviction. cobra carries the command line, the Hetzner Cloud SDK carries the provider, and controller-gen generates the custom resource definitions from the Go types. The web interface is React and TypeScript, built by Vite and styled with Tailwind. Releases are cut by GoReleaser and packaged with Helm, and the decision records follow the shared format, described in the [contributing guide](https://github.com/lucawalz/.github/blob/main/CONTRIBUTING.md#documentation).
 
 The cluster horizon was written against is [bedrock](https://github.com/lucawalz/bedrock), which defines it. horizon only borrows it, and is careful to give it back.
 

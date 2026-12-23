@@ -83,7 +83,7 @@ Upgrading to 0.12.0 replaces `spec.workload.namespace` with `spec.workload.names
 kubectl delete capacityleases --all
 ```
 
-A lease still holding capacity should be released rather than deleted outright, so its machines are torn down by the controller instead of by the node-side watchdog. [ADR 0034](../../docs/adr/0034-target-a-set-of-namespaces-rather-than-one.md) records why the field was replaced rather than supplemented. The same release adds `spec.workload.mode`, which selects between moving a workload and replicating it, and bounds a lease name at 63 characters because the name is carried as a label value and as the burst taint's value.
+A lease still holding capacity should be released rather than deleted outright, so its machines are torn down by the controller instead of by the node-side watchdog. The same release adds `spec.workload.mode`, which selects between moving a workload and replicating it, and bounds a lease name at 63 characters because the name is carried as a label value and as the burst taint's value.
 
 ### Networking
 
